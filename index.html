@@ -257,6 +257,10 @@
       flex-wrap: wrap;
     }
 
+    .choice-area {
+      position: relative;
+    }
+
     button {
       padding: 16px 38px;
       border: none;
@@ -296,7 +300,8 @@
 
     #bulacan.moving {
       position: absolute;
-      transition: left 0.15s ease, top 0.15s ease;
+      transition: left 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+                  top 0.35s cubic-bezier(0.22, 1, 0.36, 1);
       box-shadow: 0 20px 30px -10px rgba(160, 60, 80, 0.6);
       z-index: 99;
     }
@@ -450,19 +455,21 @@
       Choose our special birthday destination! 💐
     </p>
 
-    <div class="buttons">
-      <button id="baguio" onclick="chooseBaguio()">
-        🌲 BAGUIO
-      </button>
-      <button id="bulacan">
-        🏡 BULACAN
-      </button>
-    </div>
+    <div class="choice-area" id="choiceArea">
+      <div class="buttons">
+        <button id="baguio" onclick="chooseBaguio()">
+          🌲 BAGUIO
+        </button>
+        <button id="bulacan">
+          🏡 BULACAN
+        </button>
+      </div>
 
-    <div class="message" id="message">
-      Choose wisely... 👀
-      <br>
-      <span style="font-size: 14px; opacity: 0.8;">(Psst... there's only one correct answer!)</span>
+      <div class="message" id="message">
+        Choose wisely... 👀
+        <br>
+        <span style="font-size: 14px; opacity: 0.8;">(Psst... there's only one correct answer!)</span>
+      </div>
     </div>
 
     <div class="divider"></div>
@@ -512,50 +519,155 @@
     const baguio = document.getElementById("baguio");
     const message = document.getElementById("message");
     const card = document.getElementById("mainCard");
+    const choiceArea = document.getElementById("choiceArea");
 
     let won = false;
+    let isMoving = false;
 
-    function runAway() {
-      if (won) return;
+    function runAway(event) {
+      if (won || isMoving) return;
 
-      const cardRect = card.getBoundingClientRect();
       const btnW = bulacan.offsetWidth;
       const btnH = bulacan.offsetHeight;
+      const areaRect = choiceArea.getBoundingClientRect();
 
       if (!bulacan.classList.contains("moving")) {
+        const buttonRect = bulacan.getBoundingClientRect();
+        bulacan.style.left = (buttonRect.left - areaRect.left) + "px";
+        bulacan.style.top = (buttonRect.top - areaRect.top) + "px";
+        const placeholder = document.createElement("span");
+        placeholder.setAttribute("aria-hidden", "true");
+        placeholder.style.width = btnW + "px";
+        placeholder.style.height = btnH + "px";
+        placeholder.style.flex = "0 0 " + btnW + "px";
+        bulacan.replaceWith(placeholder);
         bulacan.classList.add("moving");
-        card.appendChild(bulacan);
+        choiceArea.appendChild(bulacan);
+        bulacan.getBoundingClientRect();
       }
 
-      const padding = 20;
-      const maxX = card.clientWidth - btnW - padding;
-      const maxY = card.clientHeight - btnH - padding;
-
       const baguioRect = baguio.getBoundingClientRect();
-      let x, y;
-      let attempts = 0;
+      const padding = 12;
+      const gap = 12;
+      const minX = Math.min(padding, Math.max(0, choiceArea.clientWidth - btnW));
+      const minY = Math.min(padding, Math.max(0, choiceArea.clientHeight - btnH));
+      const maxX = Math.max(minX, choiceArea.clientWidth - btnW - padding);
+      const maxY = Math.max(minY, choiceArea.clientHeight - btnH - padding);
+      const baguioX = baguioRect.left - areaRect.left;
+      const baguioY = baguioRect.top - areaRect.top;
+      const startX = parseFloat(bulacan.style.left);
+      const startY = parseFloat(bulacan.style.top);
+      let pointerX = startX + btnW / 2;
+      let pointerY = startY + btnH / 2;
 
-      do {
-        x = Math.random() * Math.max(0, maxX - padding) + padding;
-        y = Math.random() * Math.max(0, maxY - padding) + padding;
-        attempts++;
+      if (event && event.touches && event.touches.length > 0) {
+        pointerX = event.touches[0].clientX - areaRect.left;
+        pointerY = event.touches[0].clientY - areaRect.top;
+      } else if (event && typeof event.clientX === "number") {
+        pointerX = event.clientX - areaRect.left;
+        pointerY = event.clientY - areaRect.top;
+      }
 
-        const baguioX = baguioRect.left - cardRect.left;
-        const baguioY = baguioRect.top - cardRect.top;
+      const validPositions = [];
 
-        const overlap = (
-          x < baguioX + baguioRect.width + 10 &&
-          x + btnW + 10 > baguioX &&
-          y < baguioY + baguioRect.height + 10 &&
-          y + btnH + 10 > baguioY
+      function pathAvoidsBaguio(fromX, fromY, x, y) {
+        const distance = Math.hypot(x - fromX, y - fromY);
+        const steps = Math.max(1, Math.ceil(distance / 4));
+
+        for (let step = 0; step <= steps; step++) {
+          const progress = step / steps;
+          const currentX = fromX + (x - fromX) * progress;
+          const currentY = fromY + (y - fromY) * progress;
+          const overlapsBaguio = (
+            currentX < baguioX + baguioRect.width + gap &&
+            currentX + btnW + gap > baguioX &&
+            currentY < baguioY + baguioRect.height + gap &&
+            currentY + btnH + gap > baguioY
+          );
+
+          if (overlapsBaguio) return false;
+        }
+
+        return true;
+      }
+
+      const xPositions = [];
+      const yPositions = [];
+      for (let x = minX; x <= maxX; x += 12) xPositions.push(x);
+      for (let y = minY; y <= maxY; y += 12) yPositions.push(y);
+      xPositions.push(maxX, Math.max(0, choiceArea.clientWidth - btnW), startX);
+      yPositions.push(maxY, Math.max(0, choiceArea.clientHeight - btnH), startY);
+
+      const waypoints = [];
+      for (const x of new Set(xPositions)) {
+        for (const y of new Set(yPositions)) {
+          if (x >= 0 && x + btnW <= choiceArea.clientWidth &&
+              y >= 0 && y + btnH <= choiceArea.clientHeight) {
+            waypoints.push({ x, y });
+          }
+        }
+      }
+
+      for (const { x, y } of waypoints) {
+        const distanceFromTouch = Math.hypot(
+          x + btnW / 2 - pointerX,
+          y + btnH / 2 - pointerY
         );
+        validPositions.push({ x, y, distanceFromTouch });
+      }
+      validPositions.sort((a, b) => b.distanceFromTouch - a.distanceFromTouch);
 
-        if (!overlap) break;
+      const safeWaypoints = waypoints.filter(position =>
+        pathAvoidsBaguio(startX, startY, position.x, position.y)
+      );
+      let route = null;
 
-      } while (attempts < 50);
+      for (const destination of validPositions) {
+        if (pathAvoidsBaguio(startX, startY, destination.x, destination.y)) {
+          route = [destination];
+          break;
+        }
 
-      bulacan.style.left = x + "px";
-      bulacan.style.top  = y + "px";
+        const waypoint = safeWaypoints.find(position =>
+          pathAvoidsBaguio(position.x, position.y, destination.x, destination.y)
+        );
+        if (waypoint) {
+          route = [waypoint, destination];
+          break;
+        }
+      }
+
+      if (!route) return;
+
+      isMoving = true;
+      function moveToNextPosition() {
+        const nextPosition = route.shift();
+        if (!nextPosition) {
+          isMoving = false;
+          return;
+        }
+
+        function onMoveEnd(event) {
+          if (event.target !== bulacan || !pendingProperties.delete(event.propertyName)) return;
+          if (pendingProperties.size > 0) return;
+          bulacan.removeEventListener("transitionend", onMoveEnd);
+          moveToNextPosition();
+        }
+
+        const pendingProperties = new Set();
+        if (nextPosition.x !== parseFloat(bulacan.style.left)) pendingProperties.add("left");
+        if (nextPosition.y !== parseFloat(bulacan.style.top)) pendingProperties.add("top");
+        if (pendingProperties.size === 0) {
+          moveToNextPosition();
+          return;
+        }
+
+        bulacan.addEventListener("transitionend", onMoveEnd);
+        bulacan.style.left = nextPosition.x + "px";
+        bulacan.style.top = nextPosition.y + "px";
+      }
+
+      moveToNextPosition();
 
       message.innerHTML =
         "HAHAHAHA! 😂<br>" +
@@ -566,7 +678,7 @@
 
     bulacan.addEventListener("touchstart", function(e) {
       e.preventDefault();
-      runAway();
+      runAway(e);
     }, { passive: false });
 
     function chooseBaguio() {

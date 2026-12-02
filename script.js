@@ -1,8 +1,3 @@
-// ==========================================
-// 📸 CHANGE YOUR PHOTOS HERE!
-// Paste the image links (URLs) between the quotes.
-// Make sure to use square images for the best look.
-// ==========================================
 
 const lolaPhotos = [
   "lola.png.jpg", // Front Photo
