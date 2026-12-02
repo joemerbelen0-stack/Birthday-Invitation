@@ -394,32 +394,105 @@ button {
   transform: scale(1.02);
 }
 
+/* MOBILE OPTIMIZATION: Fits on a single screen without scrolling */
 @media (max-width: 520px) {
+  body {
+    padding: 10px; /* Reduce outer padding */
+  }
+
   .container {
-    padding: 35px 18px 30px;
-    border-radius: 36px;
+    padding: 25px 15px 20px; /* Drastically reduce top/bottom/side padding */
+    border-radius: 30px;
   }
 
-  .buttons {
-    gap: 16px;
+  .crown {
+    font-size: 36px; /* Smaller crown */
+    margin-bottom: 0;
   }
 
-  button {
-    padding: 15px 24px;
-    font-size: 14px;
+  .top-label {
+    font-size: 10px;
+    letter-spacing: 4px;
+    margin-bottom: 6px;
   }
 
-  .flip-photo-wrapper {
-    width: 130px;
-    height: 130px;
-  }
-
-  .date-badge {
-    font-size: 14px;
-    padding: 6px 18px;
+  h1 {
+    font-size: 24px;
+    margin-bottom: 0;
   }
 
   .name {
-    font-size: 52px;
+    font-size: 44px; /* Scale down the cursive name */
+    margin: 2px 0 4px;
+  }
+
+  .subtitle {
+    font-size: 12px;
+    margin-bottom: 4px;
+  }
+
+  .date-badge {
+    font-size: 12px;
+    padding: 4px 16px;
+    margin: 6px 0 2px;
+  }
+
+  .date-badge span {
+    font-size: 14px;
+  }
+
+  .divider {
+    margin: 10px auto; /* Much tighter spacing */
+    width: 120px;
+  }
+
+  .flip-photo-wrapper {
+    width: 105px; /* Smaller photo */
+    height: 105px;
+    margin: 8px auto;
+  }
+
+  .wishes {
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 0 4px;
+  }
+
+  .question {
+    font-size: 18px;
+    margin: 12px 0 2px;
+  }
+
+  .question-sub {
+    font-size: 11px;
+    margin-bottom: 6px;
+  }
+
+  .buttons {
+    gap: 12px;
+    min-height: 70px;
+    margin: 4px 0;
+  }
+
+  button {
+    padding: 12px 24px;
+    font-size: 13px;
+  }
+
+  .message {
+    font-size: 14px;
+    min-height: 50px;
+    margin-top: 6px;
+    line-height: 1.5;
+  }
+
+  .footer {
+    font-size: 9px;
+    margin-top: 12px;
+    line-height: 1.4;
+  }
+  
+  .footer br {
+    display: none; /* Remove extra breaks to save vertical space */
   }
 }
